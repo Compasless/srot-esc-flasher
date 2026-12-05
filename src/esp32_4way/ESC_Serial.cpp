@@ -80,19 +80,34 @@ uint16_t SendESC(uint8_t tx_buf[], uint16_t buf_size, bool CRC) {
   return sendFrame(tx_buf, buf_size, CRC);
 }
 
-// Wait up to wait_ms for the ESC's reply, then read the whole frame (until ~2ms of
-// silence) into at most max_len bytes. Returns the number of bytes received.
+static constexpr uint32_t REPLY_GAP_US = 2000;
+// Allow a full maximum-size reply on the wire, plus the idle gap. A line
+// held low can keep reporting framing errors, so there must be a time limit.
+static constexpr uint32_t DISCARD_LIMIT_US = 260u * 10u * BB_BIT_TIME_US + REPLY_GAP_US;
+
+static void discardEscReply() {
+  const uint32_t started = micros();
+  for (uint32_t elapsed = 0; elapsed < DISCARD_LIMIT_US; elapsed = micros() - started) {
+    const uint32_t remaining = DISCARD_LIMIT_US - elapsed;
+    const uint32_t waitUs = remaining < REPLY_GAP_US ? remaining : REPLY_GAP_US;
+    if (bbReadByte(g_cur_pin, waitUs) == BB_RX_TIMEOUT) return;
+  }
+}
+
+// Read until the ESC goes idle or the caller's buffer is full. A framing
+// error invalidates the entire reply, including any decoded prefix.
 uint16_t GetESC(uint8_t rx_buf[], uint16_t wait_ms, uint16_t max_len) {
   uint16_t total = 0;
-  if (max_len == 0) return 0;
-  int16_t b = bbReadByte(g_cur_pin, (uint32_t)wait_ms * 1000u);
-  if (b < 0) return 0;                       // nothing arrived at all
-  rx_buf[total++] = (uint8_t)b;
-
+  uint32_t waitUs = uint32_t(wait_ms) * 1000u;
   while (total < max_len) {
-    b = bbReadByte(g_cur_pin, 2000u);        // ~2ms idle ends the frame
-    if (b < 0) break;
-    rx_buf[total++] = (uint8_t)b;
+    const int16_t byte = bbReadByte(g_cur_pin, waitUs);
+    if (byte == BB_RX_TIMEOUT) break;
+    if (byte == BB_RX_FRAMING_ERROR) {
+      discardEscReply();
+      return 0;
+    }
+    rx_buf[total++] = uint8_t(byte);
+    waitUs = REPLY_GAP_US;
   }
 #ifdef _DEBUG_
   Serial.print("ESC Read: ");

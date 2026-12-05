@@ -48,7 +48,7 @@ int16_t bbReadByte(uint8_t pin, uint32_t timeout_us) {
   // immediately). Bounded by timeout_us (<= 600 ms in this firmware), far below the
   // 5 s task watchdog, so briefly starving the idle task is safe. Do not add yield().
   while (digitalRead(pin)) {
-    if ((uint32_t)(micros() - t0) >= timeout_us) return -1;    // no start edge in time
+    if ((uint32_t)(micros() - t0) >= timeout_us) return BB_RX_TIMEOUT;
   }
   uint32_t edge = micros();
 
@@ -58,7 +58,7 @@ int16_t bbReadByte(uint8_t pin, uint32_t timeout_us) {
   bbWaitUntil(edge, BB_HALF_BIT_US);
   if (digitalRead(pin) != LOW) {                                // glitch, not a real start bit
     portEXIT_CRITICAL(&s_bbMux);
-    return -1;
+    return BB_RX_FRAMING_ERROR;
   }
 
   uint8_t value = 0;
@@ -70,5 +70,5 @@ int16_t bbReadByte(uint8_t pin, uint32_t timeout_us) {
   bool stopOk = digitalRead(pin) != 0;
   portEXIT_CRITICAL(&s_bbMux);
 
-  return stopOk ? (int16_t)value : (int16_t)-1;
+  return stopOk ? int16_t(value) : BB_RX_FRAMING_ERROR;
 }
