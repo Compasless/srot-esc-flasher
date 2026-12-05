@@ -123,5 +123,17 @@ int main() {
   assert(request(cmd_DevicePageErase, 0, {1}, {ok, ok}) == ACK_OK);
   assert((sent == std::vector<Bytes>{{CMD_SET_ADDRESS, 0, 0x04, 0}, erase}));
 
+  const Bytes keepAlive{CMD_KEEP_ALIVE, 0};
+  for (const auto& rejected : {Bytes{}, ok, Bytes{brERRORCRC}, Bytes{brERRORCOMMAND, brSUCCESS}}) {
+    assert(request(cmd_InterfaceTestAlive, 0, {0}, {rejected}) == ACK_D_GENERAL_ERROR);
+    assert((sent == std::vector<Bytes>{keepAlive}));
+    assert((receiveWaits == std::vector<uint16_t>{20}));
+  }
+  assert(request(cmd_InterfaceTestAlive, 0, {0}, {nack}) == ACK_OK);
+  assert((sent == std::vector<Bytes>{keepAlive}));
+  Enable4Way = false;
+  assert(request(cmd_InterfaceTestAlive, 0, {0}, {nack}) == ACK_D_GENERAL_ERROR);
+  assert(sent.empty() && receiveWaits.empty());
+
   std::puts("4-way flash ACK tests passed");
 }
