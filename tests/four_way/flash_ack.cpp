@@ -135,5 +135,12 @@ int main() {
   assert(request(cmd_InterfaceTestAlive, 0, {0}, {nack}) == ACK_D_GENERAL_ERROR);
   assert(sent.empty() && receiveWaits.empty());
 
+  Enable4Way = true;
+  for (uint8_t mode : {imARM_BLB, imSIL_BLB, imATM_BLB}) {
+    assert(request(cmd_InterfaceSetMode, 0, {mode}, {}) == ACK_OK);
+    assert(request(cmd_DeviceVerify, 0x1840, data, {}) == ACK_I_INVALID_CMD);
+    assert(sent.empty() && receiveWaits.empty());
+  }
+
   std::puts("4-way flash ACK tests passed");
 }
