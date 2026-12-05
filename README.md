@@ -87,6 +87,9 @@ Page erase and programming require a successful address acknowledgement. Program
 also requires acknowledgement of the buffered data. A missing, negative or malformed
 reply stops the operation and returns a device error to the configurator.
 
+The 4-way liveness command reports success only when an enabled interface receives
+the expected reply from the selected ESC. A silent ESC returns a device error.
+
 The host regression uses the production 4-way dispatcher and a simulated ESC. Run it
 from the repository root without connecting hardware.
 
