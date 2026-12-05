@@ -8,6 +8,8 @@ uint16_t ByteCrc(uint8_t data, uint16_t crc);
 // max_len MUST NOT exceed the caller's buffer — GetESC keeps reading until the ESC goes
 // quiet, so a small buffer with a large cap is a stack overflow. Note a full 256-byte
 // flash read replies with 259 bytes (256 data + ACK + 2 CRC), so pass >= 260 there.
+// Returns zero on timeout or framing failure. On framing failure the receiver
+// discards the corrupted reply up to the next idle gap, with a bounded wait.
 uint16_t GetESC(uint8_t rx_buf[], uint16_t wait_ms, uint16_t max_len);
 uint16_t GetESC(uint8_t rx_buf[], uint16_t wait_ms );   // defaults to max_len = 250
 
