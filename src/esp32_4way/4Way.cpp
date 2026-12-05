@@ -23,9 +23,9 @@ static uint8_t classifyEsc(uint8_t sig_hi, uint8_t sig_lo) {
   return imSIL_BLB;   // unknown: SiLabs is the safe default (512-byte pages)
 }
 
-// Bootloader flash operations acknowledge with one status byte. Read the
+// These bootloader steps acknowledge with one status byte. Read the
 // whole reply before accepting it so stray bytes cannot pass as a valid ACK.
-static bool sendFlashStep(uint8_t data[], uint16_t size, uint16_t waitMs) {
+static bool sendBootloaderStep(uint8_t data[], uint16_t size, uint16_t waitMs, uint8_t expected = brSUCCESS) {
   uint8_t reply[250] = {0};
   SendESC(data, size);
   const uint16_t received = GetESCInto(reply, waitMs);
@@ -35,7 +35,7 @@ static bool sendFlashStep(uint8_t data[], uint16_t size, uint16_t waitMs) {
   Serial.print(" Bytes: ");
   Serial.print(reply[0], HEX);
 #endif
-  return received == 1 && reply[0] == brSUCCESS;
+  return received == 1 && reply[0] == expected;
 }
 
 uint16_t Check_4Way(uint8_t buf[]) {
@@ -248,23 +248,11 @@ uint16_t Check_4Way(uint8_t buf[]) {
     Serial.print("InterfaceTestAlive ");
 #endif
     O_Param_Len = 0x01;
-    uint8_t ESC_data[2] = {CMD_KEEP_ALIVE, 0};
-    uint16_t Data_Size = 2;
-    uint16_t RX_Size = 0;
-    uint8_t RX_Buf[250] = {0};
-    RX_Size = SendESC(ESC_data, Data_Size);
-    RX_Size = GetESCInto(RX_Buf, 20);   // no delay() first — see cmd_DeviceInitFlash
-#ifdef _DEBUG_
-    Serial.print("ESC Received: ");
-    Serial.print(RX_Size);
-    Serial.print(" Bytes: ");
-    Serial.print(RX_Buf[0], HEX);
-#endif
-    if (RX_Size != 0 && RX_Buf[0] == brSUCCESS) {
-      //buf[6] = ACK_OK;    // ACK
-    }
-    else {
-      //buf[6] = ACK_D_GENERAL_ERROR;    // ACK
+    uint8_t probe[] = {CMD_KEEP_ALIVE, 0};
+    // BLHeli replies "unknown command" to the keepalive opcode. That
+    // one-byte reply demonstrates that the selected ESC can still respond.
+    if (!Enable4Way || !sendBootloaderStep(probe, sizeof(probe), 20, brERRORCOMMAND)) {
+      ack_out = ACK_D_GENERAL_ERROR;
     }
   }
 
@@ -453,8 +441,8 @@ uint16_t Check_4Way(uint8_t buf[]) {
     uint8_t address[] = {CMD_SET_ADDRESS, 0, addr_high, addr_low};
     uint8_t erase[] = {CMD_ERASE_FLASH, 1};
     // Page erase can take tens of milliseconds. Keep the existing host budget.
-    if (!sendFlashStep(address, sizeof(address), 20) ||
-        !sendFlashStep(erase, sizeof(erase), 600)) {
+    if (!sendBootloaderStep(address, sizeof(address), 20) ||
+        !sendBootloaderStep(erase, sizeof(erase), 600)) {
       ack_out = ACK_D_GENERAL_ERROR;
     }
   }
@@ -465,7 +453,7 @@ uint16_t Check_4Way(uint8_t buf[]) {
 #endif
     O_Param_Len = 0x01;
     uint8_t address[] = {CMD_SET_ADDRESS, 0, addr_high, addr_low};
-    if (!sendFlashStep(address, sizeof(address), 20)) {
+    if (!sendBootloaderStep(address, sizeof(address), 20)) {
       ack_out = ACK_D_GENERAL_ERROR;
     } else {
       // A payload length byte of zero encodes 256 bytes. SET_BUFFER itself
@@ -473,8 +461,8 @@ uint16_t Check_4Way(uint8_t buf[]) {
       uint8_t prepare[] = {CMD_SET_BUFFER, 0, uint8_t(I_Param_Len == 0), I_Param_Len};
       SendESC(prepare, sizeof(prepare));
       uint8_t program[] = {CMD_PROG_FLASH, 1};
-      if (!sendFlashStep(ParamBuf, I_Param_Len, 150) ||
-          !sendFlashStep(program, sizeof(program), 600)) {
+      if (!sendBootloaderStep(ParamBuf, I_Param_Len, 150) ||
+          !sendBootloaderStep(program, sizeof(program), 600)) {
         ack_out = ACK_D_GENERAL_ERROR;
       }
     }
