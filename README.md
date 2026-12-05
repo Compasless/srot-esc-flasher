@@ -94,6 +94,8 @@ The bootloader-side verify command is unsupported. The configurator verifies
 flash by reading the programmed bytes back and comparing them with the image.
 
 A request with an invalid CRC receives a CRC-valid error reply and is discarded.
+A framing error on the ESC serial line discards that entire reply and drains its
+remaining bytes up to an idle gap, with a bounded wait.
 
 The host regression uses the production 4-way dispatcher and a simulated ESC. Run it
 from the repository root without connecting hardware.
@@ -101,6 +103,8 @@ from the repository root without connecting hardware.
 ```sh
 g++ -std=c++17 -Itests/four_way/shim -Isrc/esp32_4way tests/four_way/flash_ack.cpp src/esp32_4way/4Way.cpp -o /tmp/srot-flash-ack
 /tmp/srot-flash-ack
+g++ -std=c++17 -Itests/four_way/shim -Isrc/esp32_4way tests/four_way/esc_receive.cpp src/esp32_4way/ESC_Serial.cpp -o /tmp/srot-esc-receive
+/tmp/srot-esc-receive
 ```
 
 ## Licence

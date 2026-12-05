@@ -19,6 +19,9 @@ void bbSetOutput(uint8_t pin);            // switch to OUTPUT push-pull, drive i
 void bbSetInput(uint8_t pin);             // switch back to INPUT_PULLUP (idle/RX state)
 void bbWriteByte(uint8_t pin, uint8_t b); // pin must already be OUTPUT (bbSetOutput)
 
-// Returns 0-255 for a clean byte, or -1 if no start edge arrived within timeout_us,
-// or on a framing error (stop bit not high). Pin must already be INPUT (bbSetInput).
+constexpr int16_t BB_RX_TIMEOUT = -1;
+constexpr int16_t BB_RX_FRAMING_ERROR = -2;
+
+// Returns the received byte, BB_RX_TIMEOUT for an idle line, or
+// BB_RX_FRAMING_ERROR for an invalid start or stop bit. The pin must be in RX.
 int16_t bbReadByte(uint8_t pin, uint32_t timeout_us);
