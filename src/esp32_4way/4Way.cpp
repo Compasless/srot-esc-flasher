@@ -94,6 +94,7 @@ uint16_t Check_4Way(uint8_t buf[]) {
     buf[5] = 0x00;        // Dummy
     ack_out = ACK_I_INVALID_CRC;
     buf[6] = ACK_I_INVALID_CRC;    // ACK
+    crc = 0;                      // The reply starts a fresh CRC calculation.
     for (uint8_t i = 0; i < 7; i++) {
       crc = _crc_xmodem_update (crc, buf[i]);
     }
@@ -106,10 +107,7 @@ uint16_t Check_4Way(uint8_t buf[]) {
     Serial.print(buf[8], HEX);
     Serial.print(" ");
 #endif
-    buf_size = 9;
-    if (cmd < 0x50) {
-      return buf_size;
-    }
+    return 9;
   }
 
   crc = 0;

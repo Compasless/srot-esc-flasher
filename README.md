@@ -93,6 +93,8 @@ the expected reply from the selected ESC. A silent ESC returns a device error.
 The bootloader-side verify command is unsupported. The configurator verifies
 flash by reading the programmed bytes back and comparing them with the image.
 
+A request with an invalid CRC receives a CRC-valid error reply and is discarded.
+
 The host regression uses the production 4-way dispatcher and a simulated ESC. Run it
 from the repository root without connecting hardware.
 
