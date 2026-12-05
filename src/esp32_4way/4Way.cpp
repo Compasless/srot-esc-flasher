@@ -420,12 +420,9 @@ uint16_t Check_4Way(uint8_t buf[]) {
     Serial.print("DeviceVerify ");
 #endif
     O_Param_Len = 0x01;
-    // Verify-in-the-bootloader is an ARM-only command. This used to return ACK_OK without
-    // talking to the ESC at all — a fake "verify passed". Report it as unsupported so the
-    // host read-back-verifies instead (what Betaflight does, and what SiLabs needs).
-    if (CurrentInterfaceMode != imARM_BLB) {
-      ack_out = ACK_I_INVALID_CMD;
-    }
+    // This flasher has no bootloader-side compare implementation. The host
+    // verifies flash by reading it back and comparing it with the image.
+    ack_out = ACK_I_INVALID_CMD;
   }
 
   else if (cmd == cmd_DevicePageErase) {
