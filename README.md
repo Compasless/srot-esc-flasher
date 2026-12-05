@@ -81,6 +81,20 @@ Two maintainer rules, both learned the hard way:
 - **Never add `yield()` to `bbReadByte()`'s start-edge poll** — a task switch there shifts every
   sample by one bit and silently corrupts the first byte.
 
+## Flash acknowledgements
+
+Page erase and programming require a successful address acknowledgement. Programming
+also requires acknowledgement of the buffered data. A missing, negative or malformed
+reply stops the operation and returns a device error to the configurator.
+
+The host regression uses the production 4-way dispatcher and a simulated ESC. Run it
+from the repository root without connecting hardware.
+
+```sh
+g++ -std=c++17 -Itests/four_way/shim -Isrc/esp32_4way tests/four_way/flash_ack.cpp src/esp32_4way/4Way.cpp -o /tmp/srot-flash-ack
+/tmp/srot-flash-ack
+```
+
 ## Licence
 
 `src/esp32_4way/` is vendored from

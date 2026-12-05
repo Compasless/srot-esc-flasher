@@ -23,6 +23,21 @@ static uint8_t classifyEsc(uint8_t sig_hi, uint8_t sig_lo) {
   return imSIL_BLB;   // unknown: SiLabs is the safe default (512-byte pages)
 }
 
+// Bootloader flash operations acknowledge with one status byte. Read the
+// whole reply before accepting it so stray bytes cannot pass as a valid ACK.
+static bool sendFlashStep(uint8_t data[], uint16_t size, uint16_t waitMs) {
+  uint8_t reply[250] = {0};
+  SendESC(data, size);
+  const uint16_t received = GetESCInto(reply, waitMs);
+#ifdef _DEBUG_
+  Serial.print("ESC Received: ");
+  Serial.print(received);
+  Serial.print(" Bytes: ");
+  Serial.print(reply[0], HEX);
+#endif
+  return received == 1 && reply[0] == brSUCCESS;
+}
+
 uint16_t Check_4Way(uint8_t buf[]) {
   uint8_t cmd = buf[1];
   uint8_t addr_high = buf[2];
@@ -435,47 +450,12 @@ uint16_t Check_4Way(uint8_t buf[]) {
     // part erases at 2x spacing and wipes the WRONG regions. Same branch as Betaflight.
     addr_high = (CurrentInterfaceMode == imARM_BLB) ? (param << 2) : (param << 1);
     addr_low = 0;
-    // Send CMD Adress
-    uint8_t ESC_data[4] = {CMD_SET_ADDRESS, 0, addr_high, addr_low};
-    uint16_t Data_Size = 4;
-    uint16_t RX_Size = 0;
-    uint8_t RX_Buf[250] = {0};
-    RX_Size = SendESC(ESC_data, Data_Size);
-    RX_Size = GetESCInto(RX_Buf, 20);   // no delay() first — see cmd_DeviceInitFlash
-#ifdef _DEBUG_
-    Serial.print("ESC Received: ");
-    Serial.print(RX_Size);
-    Serial.print(" Bytes: ");
-    Serial.print(RX_Buf[0], HEX);
-#endif
-    if (RX_Size != 0 && RX_Buf[0] == brSUCCESS) {
-      //buf[6] = ACK_OK;    // ACK
-    }
-    else {
+    uint8_t address[] = {CMD_SET_ADDRESS, 0, addr_high, addr_low};
+    uint8_t erase[] = {CMD_ERASE_FLASH, 1};
+    // Page erase can take tens of milliseconds. Keep the existing host budget.
+    if (!sendFlashStep(address, sizeof(address), 20) ||
+        !sendFlashStep(erase, sizeof(erase), 600)) {
       ack_out = ACK_D_GENERAL_ERROR;
-      buf[6] = ACK_D_GENERAL_ERROR;    // ACK
-    }
-    // Send Data
-    ESC_data[0] = CMD_ERASE_FLASH;
-    ESC_data[1] = 0x01;
-    Data_Size = 2;
-    RX_Size = 0;
-    RX_Size = SendESC(ESC_data, Data_Size);
-    // Erase is slow (typically ~30 ms). Betaflight allows up to 3 s, but esc-configurator
-    // gives the whole 4-way command only 1 s, so cap the wait well inside that.
-    RX_Size = GetESCInto(RX_Buf, 600);
-#ifdef _DEBUG_
-    Serial.print("ESC Received: ");
-    Serial.print(RX_Size);
-    Serial.print(" Bytes: ");
-    Serial.print(RX_Buf[0], HEX);
-#endif
-    if (RX_Size != 0 && RX_Buf[0] == brSUCCESS) {
-      //buf[6] = ACK_OK;    // ACK
-    }
-    else {
-      ack_out = ACK_D_GENERAL_ERROR;
-      buf[6] = ACK_D_GENERAL_ERROR;    // ACK
     }
   }
 
@@ -484,76 +464,19 @@ uint16_t Check_4Way(uint8_t buf[]) {
     Serial.print("DeviceWrite ");
 #endif
     O_Param_Len = 0x01;
-    // Send CMD Adress
-    uint8_t ESC_data[4] = {CMD_SET_ADDRESS, 0, addr_high, addr_low};
-    uint16_t Data_Size = 4;
-    uint16_t RX_Size = 0;
-    uint8_t RX_Buf[250] = {0};
-    RX_Size = SendESC(ESC_data, Data_Size);
-    RX_Size = GetESCInto(RX_Buf, 20);   // no delay() first — see cmd_DeviceInitFlash
-#ifdef _DEBUG_
-    Serial.print("ESC Received: ");
-    Serial.print(RX_Size);
-    Serial.print(" Bytes: ");
-    Serial.print(RX_Buf[0], HEX);
-#endif
-    if (RX_Size != 0 && RX_Buf[0] == brSUCCESS) {
-
-    }
-    else {
+    uint8_t address[] = {CMD_SET_ADDRESS, 0, addr_high, addr_low};
+    if (!sendFlashStep(address, sizeof(address), 20)) {
       ack_out = ACK_D_GENERAL_ERROR;
-    }
-    // sende Buffer init
-    ESC_data[0] = CMD_SET_BUFFER;
-    ESC_data[1] = 0x00;
-    ESC_data[2] = 0x00;
-    ESC_data[3] = I_Param_Len;
-    Data_Size = 4;
-    RX_Size = 0;
-    if (I_Param_Len == 0) {
-      ESC_data[2] = 0x01;
-    }
-    RX_Size = SendESC(ESC_data, Data_Size);
-    // Keine Anwort vom ESC — CMD_SET_BUFFER deliberately does not ACK before its
-    // payload, so there is intentionally no GetESC() here.
-
-    // sende Buffer data
-    RX_Size = SendESC(ParamBuf, I_Param_Len);
-    RX_Size = GetESCInto(RX_Buf, 150);   // no delay() first — see cmd_DeviceInitFlash
-#ifdef _DEBUG_
-    Serial.print("ESC Received: ");
-    Serial.print(RX_Size);
-    Serial.print(" Bytes: ");
-    Serial.print(RX_Buf[0], HEX);
-#endif
-    if (RX_Size != 0 && RX_Buf[0] == brSUCCESS) {
-
-    }
-    else {
-      ack_out = ACK_D_GENERAL_ERROR;
-    }
-
-    // sende write CMD
-    ESC_data[0] = CMD_PROG_FLASH;
-    ESC_data[1] = 0x01;
-    Data_Size = 2;
-    RX_Size = 0;
-    RX_Size = SendESC(ESC_data, Data_Size);
-    // brSUCCESS wird nicht sofort gesendet — flash programming takes a while, so wait
-    // for it via the timeout rather than delay()ing through the reply.
-    RX_Size = GetESCInto(RX_Buf, 600);
-#ifdef _DEBUG_
-    Serial.print("ESC Received: ");
-    Serial.print(RX_Size);
-    Serial.print(" Bytes: ");
-    Serial.print(RX_Buf[0], HEX);
-#endif
-    if (RX_Size != 0 && RX_Buf[0] == brSUCCESS) {
-      //buf[6] = ACK_OK;    // ACK
-    }
-    else {
-      ack_out = ACK_D_GENERAL_ERROR;
-      //buf[6] = ACK_D_GENERAL_ERROR;    // ACK
+    } else {
+      // A payload length byte of zero encodes 256 bytes. SET_BUFFER itself
+      // does not acknowledge until after its payload has been sent.
+      uint8_t prepare[] = {CMD_SET_BUFFER, 0, uint8_t(I_Param_Len == 0), I_Param_Len};
+      SendESC(prepare, sizeof(prepare));
+      uint8_t program[] = {CMD_PROG_FLASH, 1};
+      if (!sendFlashStep(ParamBuf, I_Param_Len, 150) ||
+          !sendFlashStep(program, sizeof(program), 600)) {
+        ack_out = ACK_D_GENERAL_ERROR;
+      }
     }
   }
 
