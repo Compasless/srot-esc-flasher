@@ -55,7 +55,7 @@ static uint16_t crcOf(const uint8_t* bytes, size_t size) {
 }
 
 static uint8_t request(uint8_t command, uint16_t address, const Bytes& payload,
-                       const std::vector<Bytes>& replies) {
+                       const std::vector<Bytes>& replies, bool corruptCrc = false) {
   assert(!payload.empty() && payload.size() <= 256);
   sent.clear();
   receiveWaits.clear();
@@ -69,7 +69,7 @@ static uint8_t request(uint8_t command, uint16_t address, const Bytes& payload,
   packet[4] = static_cast<uint8_t>(payload.size());
   std::copy(payload.begin(), payload.end(), packet.begin() + 5);
   const size_t frameLength = 5 + payload.size();
-  const uint16_t requestCrc = crcOf(packet.data(), frameLength);
+  const uint16_t requestCrc = crcOf(packet.data(), frameLength) ^ (corruptCrc ? 1 : 0);
   packet[frameLength] = requestCrc >> 8;
   packet[frameLength + 1] = requestCrc & 0xff;
 
@@ -139,6 +139,12 @@ int main() {
   for (uint8_t mode : {imARM_BLB, imSIL_BLB, imATM_BLB}) {
     assert(request(cmd_InterfaceSetMode, 0, {mode}, {}) == ACK_OK);
     assert(request(cmd_DeviceVerify, 0x1840, data, {}) == ACK_I_INVALID_CMD);
+    assert(sent.empty() && receiveWaits.empty());
+  }
+
+  for (uint8_t command : {cmd_DevicePageErase, cmd_DeviceWrite, 0x50}) {
+    const uint16_t address = 0x1840;
+    assert(request(command, address, data, {}, true) == ACK_I_INVALID_CRC);
     assert(sent.empty() && receiveWaits.empty());
   }
 
