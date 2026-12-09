@@ -10,10 +10,15 @@ uint8_t MSP_Check(uint8_t MSP_buf[], uint8_t buf_size){
   // http://www.stefanocottafavi.com/msp-the-multiwii-serial-protocol/
   // Checksum is 8 bit XOR of Size,type, and Payload
   
-  uint8_t MSP_OSize = 0;
+  // This interface implements empty MSP queries and the empty passthrough request.
+  if (buf_size != 6 || MSP_buf[0] != '$' || MSP_buf[1] != 'M' ||
+      MSP_buf[2] != '<' || MSP_buf[3] != 0 || MSP_buf[4] != MSP_buf[5]) return 0;
+  uint8_t MSP_OSize = 5;
   uint8_t MSP_type = MSP_buf[4];
   uint8_t MSP_crc = MSP_buf[buf_size-1];    // For Request (buf_size-1) is always 5
   uint8_t crc;
+  MSP_buf[2] = '!';
+  MSP_buf[3] = 0;
 
   if(MSP_type == MSP_API_VERSION && MSP_crc == 0x01){   // MSP_API_VERSION
 #ifdef _DEBUG_ 

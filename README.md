@@ -107,6 +107,18 @@ g++ -std=c++17 -Itests/four_way/shim -Isrc/esp32_4way tests/four_way/esc_receive
 /tmp/srot-esc-receive
 ```
 
+MSP queries are validated before dispatch. Unsupported empty requests receive a
+complete `$M!` error frame. Partial requests wait for their remaining bytes,
+and invalid headers or checksums cannot enter passthrough mode.
+
+The GitHub workflow runs the protocol regressions and builds both firmware profiles.
+To run the MSP serial-entry regression locally:
+
+```sh
+g++ -std=c++17 -DSROT_MSP_SERIAL_TEST -Itests/four_way/shim -Isrc/esp32_4way tests/four_way/msp_requests.cpp src/esp32_4way/MSP.cpp src/esp32_4way/serial_comm.cpp -o /tmp/srot-msp
+/tmp/srot-msp
+```
+
 ## Licence
 
 `src/esp32_4way/` is vendored from
