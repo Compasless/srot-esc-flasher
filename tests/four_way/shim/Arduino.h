@@ -12,3 +12,16 @@ constexpr uint8_t HIGH = 1;
 constexpr uint8_t OUTPUT = 1;
 
 uint32_t micros();
+
+#ifdef SROT_MSP_SERIAL_TEST
+#include <deque>
+#include <vector>
+struct HostSerial {
+  std::deque<uint8_t> input;
+  std::vector<uint8_t> output;
+  size_t available() const { return input.size(); }
+  uint8_t read() { const auto byte = input.front(); input.pop_front(); return byte; }
+  void write(uint8_t byte) { output.push_back(byte); }
+};
+extern HostSerial Serial;
+#endif

@@ -1,0 +1,33 @@
+name: Flasher protocol and ESP32 builds
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  flasher:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Test the production protocol sources
+        run: |
+          set -euo pipefail
+          g++ -std=c++17 -Itests/four_way/shim -Isrc/esp32_4way tests/four_way/flash_ack.cpp src/esp32_4way/4Way.cpp -o /tmp/flash-ack
+          /tmp/flash-ack
+          g++ -std=c++17 -Itests/four_way/shim -Isrc/esp32_4way tests/four_way/esc_receive.cpp src/esp32_4way/ESC_Serial.cpp -o /tmp/esc-receive
+          /tmp/esc-receive
+          g++ -std=c++17 -DSROT_MSP_SERIAL_TEST -Itests/four_way/shim -Isrc/esp32_4way tests/four_way/msp_requests.cpp src/esp32_4way/MSP.cpp src/esp32_4way/serial_comm.cpp -o /tmp/msp-requests
+          /tmp/msp-requests
+      - name: Build both firmware profiles without flashing
+        run: |
+          python3 -m venv /tmp/pio-venv
+          /tmp/pio-venv/bin/python -m pip install --disable-pip-version-check platformio==6.2.0
+          /tmp/pio-venv/bin/python -m platformio run -e esp32_4way -e esp32_4way_diag

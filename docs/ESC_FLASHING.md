@@ -116,6 +116,10 @@ flash for every v0.21.0 `_H_` build. BB21 fully supports **bidirectional DShot /
 > **3D mode is mandatory** for SROT: `levelToDshotRaw()` in `src/pico/main.cpp` emits DShot 3D
 > framing (0 = stop, 48–1047 reverse, **1048 neutral**, 1049–2047 forward) so the thrusters reverse.
 
+For SiLabs ESCs, the interface rejects the bootloader verify command. Require the
+configurator's byte-for-byte readback comparison to verify the programmed image.
+Then check fresh RPM telemetry on SROT to establish the runtime signal path.
+
 ## Step 4 — Back on the SROT board
 - **Wiring:** ESC 1–8 signal → Pico **GP6…GP13** (`DSHOT_PIN[]`, `src/pico/main.cpp`), common
   ground. DShot300. Props **off** for the first power-up.
@@ -173,7 +177,7 @@ Work this in order — it separates firmware from ESC from wiring instead of gue
    motor-test again. If it now spins normally, the ESC misbehaves specifically under bidirectional
    DShot (possibly the 3D-mode + bidir combination) and that is the thing to chase.
 3. **ESC settings** (esc-configurator), most likely first. **For Blue Robotics T200s use the full
-   profile in [`T200_PROFILE.md`](T200_PROFILE.md)** — the Bluejay defaults are 5-inch-quad values
+   profile in [`T200_PROFILE.md`](https://github.com/Compasless/srot-control-board/blob/main/docs/T200_PROFILE.md)** — the Bluejay defaults are 5-inch-quad values
    and actively fight a large thruster. Summary:
    - **Startup Power** — 1010/1020 is the bottom of the range. A high-inertia thruster with a prop
      needs far more than a quadcopter. Raise it substantially.

@@ -61,7 +61,8 @@ void process_serial(void) {
       serial_rx_counter = 0;
       serial_tx_counter = 0;
     }
-    else if (serial_rx[0] == 0x24 && serial_rx[1] == 0x4D && serial_rx[2] == 0x3C) {
+    else if (serial_rx_counter == serial_buffer_len && serial_rx_counter >= 6 &&
+             serial_rx[0] == 0x24 && serial_rx[1] == 0x4D && serial_rx[2] == 0x3C) {
       // MSP Command
       // MSP Proceed
       serial_tx_counter = MSP_Check(serial_rx, serial_rx_counter);
