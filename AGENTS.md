@@ -30,12 +30,14 @@ Stock **BLHeli_S does not support bidirectional DShot**, so an un-flashed ESC re
 telemetry and the board reads "no ESC" even though the motor beeps and spins. Flashing
 **Bluejay** is the precondition for:
 
-1. ESC presence detection,
-2. the Pico's closed-loop RPM controller,
-3. constant-distance timed moves — i.e. the whole `SROT_MOVE` design.
+1. ESC presence detection and RPM health feedback,
+2. the optional Pico RPM controller.
 
-Until an ESC reports telemetry the Pico drives that motor **open-loop** (feedforward only, no
-integrator) so it can never run away — it is safe to arm and test with stock ESCs.
+Measured-distance moves require independent camera velocity and a qualified distance
+firmware profile. With Hengla's default `RPM_LOOP=0`, the Pico passes through raw
+DShot demand. Optional `RPM_LOOP=1` retains feedforward, P and the held integrator
+when telemetry disappears, while suspending integrator updates. Qualify controller
+mode and telemetry before powered tests.
 
 ---
 
