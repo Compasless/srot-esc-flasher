@@ -18,7 +18,7 @@ Part of the **SROT** AUV control-board suite:
 ## Why you need it
 
 SROT drives the thrusters with **bidirectional DShot** to read each ESC's **RPM** back — that RPM is
-what gives thruster health detection and repeatable, battery-independent thrust. Stock **BLHeli_S**
+supports thruster health detection and the optional RPM controller. Stock **BLHeli_S**
 does not support bidirectional DShot. **Bluejay** is a drop-in successor that adds it to the same
 hardware. This board is how you flash it.
 
