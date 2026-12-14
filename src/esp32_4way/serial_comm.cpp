@@ -1,8 +1,37 @@
 #include <Arduino.h>
+#include "TransferWatchdog.h"
 #include "Global.h"
 #include "serial_comm.h"
 #include "MSP.h"
 #include "4Way.h"
+
+// SerialUSB::write can block for a second when the host stops reading.
+// Only queue bytes that fit. Never wait on a USB host during normal DShot.
+static void writeReply(uint16_t length, bool service) {
+#if SROT_4WAY_PICO
+  TransferWatchdog feed;
+  const uint32_t started = micros();
+  uint16_t sent = 0;
+  while (sent < length && micros() - started < 250000u) {
+    feed.poll();
+    const int room = Serial.availableForWrite();
+    const int left = length - sent;
+    if (!service && room < left) return;
+    if (room > 0) {
+      const size_t n = Serial.write(serial_rx + sent, room < left ? room : left);
+      if (!service) return;
+      if (n) {
+        sent += n;
+        continue;
+      }
+    }
+    delay(1);
+  }
+#else
+  (void)service;
+  Serial.write(serial_rx, length);
+#endif
+}
 
 bool process_serial(bool (*admit)()) {
   static uint16_t used = 0, expected = 0;
@@ -24,6 +53,7 @@ bool process_serial(bool (*admit)()) {
     const uint16_t length = used;
     used = expected = 0;
     uint16_t reply = 0;
+    const bool wasServing = Enable4Way;
     if (Enable4Way) {
       reply = Check_4Way(serial_rx);
     } else {
@@ -44,7 +74,7 @@ bool process_serial(bool (*admit)()) {
         reply = MSP_Check(serial_rx, 6);
       }
     }
-    if (reply) Serial.write(serial_rx, reply);
+    if (reply) writeReply(reply, wasServing || Enable4Way);
     return true;
   }
   return used != 0;
