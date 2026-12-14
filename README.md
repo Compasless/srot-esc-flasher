@@ -138,7 +138,9 @@ without the standalone sketch. The caller supplies an admission function to
 `process_serial` for live controllers. Only a checksum-valid MSP command 245
 (empty or 0xff plus argument) may claim the signal pins. The controller must
 release DShot before returning true. InterfaceExit releases the session.
-The SROT controller reboots the Pico on exit.
+The SROT controller reboots the Pico on exit. **ESCs can stay in the bootloader.**
+Follow [the recovery check](#after-passthrough) even after a read-only backup.
+
 During passthrough the RP2350 services its watchdog at elapsed 20 ms intervals
 during long waits and between bytes of bulk transfers. USB service replies
 are bounded to 250 ms if the host stops reading. A timed-out or incomplete
@@ -158,3 +160,25 @@ file or nonzero exit means the backup is incomplete. Never use a partial
 image for recovery. `--motors 2 5` limits a retry to specific motor numbers.
 The inventory reports raw configuration codes. Validate both signature and
 layout against a released target before considering any update.
+
+### After passthrough
+
+Keep SROT disarmed, propellers off, the manager stopped and the kill switch
+attended. `InterfaceExit` reboots the vehicle Pico. An ESC can still be in
+its bootloader and stop replying to DShot even when the Pico is back.
+
+1. Wait for the Pico link to return. Check several fresh `RPM_VALID` samples.
+   For the seven-output vehicle, **127 (0x7F)** means M1–M7 all have valid RPM.
+   Zero RPM is expected at rest. Presence alone or a reset acknowledgement
+   cannot confirm fresh speed replies. If all seven are valid, skip recovery.
+2. If any channel is missing, try **one** non-writing recovery pass if the
+   4-way client supports it. For each missing channel, select it with
+   `DeviceInitFlash` and then issue `DeviceReset` on that same channel.
+   Exit passthrough and check fresh RPM again. The read-only
+   `tools/esc_backup.py` does not perform this reset.
+3. If the reset is unavailable or any channel is still missing, **stop
+   resetting**. Ask the operator to switch the thruster supply off for
+   **5 seconds**, then back on. Keep SROT logic powered and disarmed.
+4. Before any motor test, require fresh valid RPM from all seven channels
+   with the motors stopped. If any are still missing, leave SROT disarmed
+   and report the missing channels. Do not arm to check for recovery.
