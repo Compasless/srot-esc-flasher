@@ -1,0 +1,11 @@
+{
+  "name": "SrotFourWay",
+  "version": "1.0.0",
+  "description": "SROT MSP and BLHeli 4-way one-wire interface",
+  "frameworks": "arduino",
+  "build": {
+    "includeDir": "src/esp32_4way",
+    "srcDir": "src/esp32_4way",
+    "srcFilter": ["+<*.cpp>", "-<main.cpp>"]
+  }
+}

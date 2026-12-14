@@ -8,7 +8,7 @@
 #include "ESC_Serial.h"
 #include "Global.h"
 
-const uint8_t ESC_PIN[NUM_ESC] = {16, 17, 18, 19};
+static_assert(NUM_ESC == 4 && ESC_PIN[0] == 16, "ESP32 defaults");
 uint8_t g_cur_pin = ESC_PIN[0];
 bool Enable4Way = true;
 

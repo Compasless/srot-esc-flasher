@@ -26,8 +26,8 @@ jobs:
           /tmp/esc-receive
           g++ -std=c++17 -DSROT_MSP_SERIAL_TEST -Itests/four_way/shim -Isrc/esp32_4way tests/four_way/msp_requests.cpp src/esp32_4way/MSP.cpp src/esp32_4way/serial_comm.cpp -o /tmp/msp-requests
           /tmp/msp-requests
-      - name: Build both firmware profiles without flashing
+      - name: Build ESP32 and Pico 2 profiles without flashing
         run: |
           python3 -m venv /tmp/pio-venv
           /tmp/pio-venv/bin/python -m pip install --disable-pip-version-check platformio==6.2.0
-          /tmp/pio-venv/bin/python -m platformio run -e esp32_4way -e esp32_4way_diag
+          /tmp/pio-venv/bin/python -m platformio run -e esp32_4way -e esp32_4way_diag -e pico2_4way
