@@ -218,7 +218,7 @@ uint16_t Check_4Way(uint8_t buf[]) {
         // so we don't rely on that; just give the app firmware a moment to jump.)
         // This delay is INTENTIONAL and safe: RestartBootloader gets no reply, so
         // there is nothing to miss. Do not copy it to the read paths.
-        delay(30);
+
         // Keine Antwort vom ESC -> trotzdem serial leeren
         uint8_t RX_Buf[5] = {0};
         RX_Size = GetESCInto(RX_Buf, 50);   // cap = sizeof(RX_Buf), supplied by the compiler
@@ -297,7 +297,7 @@ uint16_t Check_4Way(uint8_t buf[]) {
 #endif
       // Need at least ACK + 2 CRC bytes; RX_Size < 3 would underflow the subtraction
       // below to ~65534 and then loop copying garbage into the response.
-      if (RX_Size >= 3) {
+      if (RX_Size == O_Param_Len + 3) {
         if (RX_Buf[(RX_Size - 1)] == brSUCCESS) {
 #ifdef _DEBUG_
           Serial.println(" -> Success");
