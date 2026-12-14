@@ -56,11 +56,17 @@ int16_t bbReadByte(uint8_t pin, uint32_t timeout_us) {
   // byte of a reply is exposed (later bytes arrive back-to-back, so the poll exits
   // immediately). Bounded by timeout_us (<= 600 ms in this firmware), far below the
   // 5 s task watchdog, so briefly starving the idle task is safe. Do not add yield().
+#if defined(ARDUINO_ARCH_RP2040) || defined(ARDUINO_ARCH_RP2350)
+  uint32_t fed = 0;
+#endif
   while (digitalRead(pin)) {
     const uint32_t elapsed = micros() - t0;
     if (elapsed >= timeout_us) return BB_RX_TIMEOUT;
 #if defined(ARDUINO_ARCH_RP2040) || defined(ARDUINO_ARCH_RP2350)
-    if ((elapsed & 0x7fff) == 0) watchdog_update();
+    if (elapsed - fed >= 20000u) {
+      watchdog_update();
+      fed = elapsed;
+    }
 #endif
   }
   uint32_t edge = micros();
