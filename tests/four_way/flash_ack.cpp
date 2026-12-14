@@ -18,8 +18,10 @@ static std::vector<Bytes> scriptedReplies;
 static std::vector<uint16_t> receiveWaits;
 
 void InitSerialOutput() {}
-void DeinitSerialOutput() {}
-void selectEsc(uint8_t) {}
+static unsigned deinits = 0;
+static std::vector<uint8_t> selected;
+void DeinitSerialOutput() { ++deinits; }
+void selectEsc(uint8_t idx) { selected.push_back(idx); }
 
 uint16_t SendESC(uint8_t data[], uint16_t size, bool) {
   const uint16_t length = size == 0 ? 256 : size;
@@ -147,6 +149,15 @@ int main() {
     assert(request(command, address, data, {}, true) == ACK_I_INVALID_CRC);
     assert(sent.empty() && receiveWaits.empty());
   }
+
+  // A host that leaves without a DeviceReset per ESC must not strand them in
+  // their bootloaders: the exit itself restarts every one.
+  selected.clear();
+  assert(request(cmd_InterfaceExit, 0, {0}, {}) == ACK_OK);
+  assert(selected.size() == NUM_ESC);
+  for (uint8_t esc = 0; esc < NUM_ESC; ++esc) assert(selected[esc] == esc);
+  assert((sent == std::vector<Bytes>(NUM_ESC, Bytes{RestartBootloader, 0})));
+  assert(receiveWaits.empty() && deinits == 1);
 
   std::puts("4-way flash ACK tests passed");
 }
