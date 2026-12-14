@@ -246,7 +246,7 @@ uint8_t MSP_Check(uint8_t MSP_buf[], uint8_t buf_size){
      MSP_buf[8]= 0x07;    // motorConfig()->maxthrottle -> 2000
      MSP_buf[9]= 0xE8;    // motorConfig()->mincommand -> 1000
      MSP_buf[10]= 0x03;   // motorConfig()->mincommand -> 1000
-     MSP_buf[11]= 0x04;   // getMotorCount() — 4 ESCs
+     MSP_buf[11]= NUM_ESC;
      MSP_buf[12]= 0x00;//0x10;   // motorConfig()->motorPoleCount
      MSP_buf[13]= 0x00;//0x01;   // motorConfig()->dev.useDshotTelemetry
      MSP_buf[14]= 0x00;   // featureIsEnabled(FEATURE_ESC_SENSOR)
@@ -260,22 +260,10 @@ uint8_t MSP_Check(uint8_t MSP_buf[], uint8_t buf_size){
      MSP_buf[2]= 0x3E;
      MSP_buf[3]= 0x10;
      MSP_buf[4]= MSP_MOTOR;
-     MSP_buf[5]= 0xE8;    // motorConvertToExternal(motor[i]) -> 1000
-     MSP_buf[6]= 0x03;    // motorConvertToExternal(motor[i]) -> 1000
-     MSP_buf[7]= 0x00;//0xE8;
-     MSP_buf[8]= 0x00;//0x03;
-     MSP_buf[9]= 0x00;//0xE8;
-     MSP_buf[10]= 0x00;//0x03;
-     MSP_buf[11]= 0x00;//0xE8;
-     MSP_buf[12]= 0x00;//0x03;
-     MSP_buf[13]= 0x00;
-     MSP_buf[14]= 0x00;
-     MSP_buf[15]= 0x00;
-     MSP_buf[16]= 0x00;
-     MSP_buf[17]= 0x00;
-     MSP_buf[18]= 0x00;
-     MSP_buf[19]= 0x00;
-     MSP_buf[20]= 0x00;
+     for (unsigned i=0; i<8; ++i) {
+       MSP_buf[5+2*i] = i < NUM_ESC ? 0xE8 : 0;
+       MSP_buf[6+2*i] = i < NUM_ESC ? 0x03 : 0;
+     }
      MSP_OSize = 21;
   }
   
@@ -334,7 +322,7 @@ uint8_t MSP_Check(uint8_t MSP_buf[], uint8_t buf_size){
      MSP_buf[2]= 0x3E;
      MSP_buf[3]= 0x01;
      MSP_buf[4]= MSP_SET_4WAY_IF;
-     MSP_buf[5]= 0x04;    // count of ESCs the interface exposes (4)
+     MSP_buf[5]= NUM_ESC;
      InitSerialOutput();
      MSP_OSize = 6;
   }
