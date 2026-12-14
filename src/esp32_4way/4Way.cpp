@@ -357,6 +357,14 @@ uint16_t Check_4Way(uint8_t buf[]) {
 #ifdef _DEBUG_
     Serial.print("Interface Exit ");
 #endif
+    // Restart every ESC before letting go of the lines. A host that exits
+    // without a DeviceReset for each one leaves it in its bootloader, silent
+    // until a power cycle, while the flight firmware sends it DShot.
+    for (uint8_t esc = 0; esc < NUM_ESC; ++esc) {
+      selectEsc(esc);
+      uint8_t restart[2] = {RestartBootloader, 0};
+      SendESC(restart, 2);
+    }
     DeinitSerialOutput();           // initialisiert PPM IN/OUT
     O_Param_Len = 0x01;
   }
