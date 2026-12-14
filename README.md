@@ -125,3 +125,17 @@ g++ -std=c++17 -DSROT_MSP_SERIAL_TEST -Itests/four_way/shim -Isrc/esp32_4way tes
 [BrushlessPower/BlHeli-Passthrough](https://github.com/BrushlessPower/BlHeli-Passthrough) (ESP32
 folder) — see [`src/esp32_4way/LICENSE`](src/esp32_4way/LICENSE). The 4-ESC routing, the bit-bang
 transport, the SiLabs/ARM interface-mode detection and the diagnostic build are SROT additions.
+
+## Pico 2 and vehicle USB passthrough
+
+Build the standalone flasher with `pio run -e pico2_4way`. The pin list in
+`SROT_ESC_PINS` sets the channel count and order (GP6 through GP12 by default).
+Use common ground and supply the ESCs separately. Remove propellers before
+servicing. Never override MCU or layout matching in ESC Configurator.
+
+The root PlatformIO library exports the same sources through `serial_comm.h`
+without the standalone sketch. The caller supplies an admission function to
+`process_serial` for live controllers. Only a checksum-valid MSP command 245
+(empty or 0xff plus argument) may claim the signal pins. The controller must
+release DShot before returning true. InterfaceExit releases the session.
+The SROT controller reboots the Pico on exit. Reconnect USB after it returns.

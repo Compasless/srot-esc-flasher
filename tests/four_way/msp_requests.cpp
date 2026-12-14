@@ -6,6 +6,8 @@
 #include "serial_comm.h"
 
 HostSerial Serial;
+bool Enable4Way = false;
+uint32_t micros() {return 1;}
 uint8_t serial_rx[300]{};
 static unsigned starts = 0;
 void InitSerialOutput() { ++starts; }
@@ -62,5 +64,19 @@ int main() {
   Serial.input.insert(Serial.input.end(), bytes.begin(), bytes.begin() + 6);
   process_serial();
   checkReply(Serial.output.data(), Serial.output.size(), '!', 0x7f);
+  Serial.output.clear();
+  bytes = request(MSP_SET_4WAY_IF);
+  Serial.input.insert(Serial.input.end(), bytes.begin(), bytes.begin()+6);
+  process_serial([] {return false;});
+  checkReply(Serial.output.data(), Serial.output.size(), '!', MSP_SET_4WAY_IF);
+  assert(starts==2);
+  Serial.output.clear();
+  Serial.input = {'/',0x37,0,0,1,0,1,1};
+  process_serial(); // no raw 4-way dispatch before entry
+  assert(Serial.output.empty());
+  Serial.input = {'$', 'M', '<', 2, 245, 255, 0, 2^245^255};
+  process_serial([] {return true;});
+  checkReply(Serial.output.data(), Serial.output.size(), '>', MSP_SET_4WAY_IF);
+  assert(starts==3 && Serial.output[5]==4);
   std::puts("MSP request validation, error framing and fragmented serial entry PASS");
 }

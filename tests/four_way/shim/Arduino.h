@@ -21,7 +21,7 @@ struct HostSerial {
   std::vector<uint8_t> output;
   size_t available() const { return input.size(); }
   uint8_t read() { const auto byte = input.front(); input.pop_front(); return byte; }
-  void write(uint8_t byte) { output.push_back(byte); }
+  void write(const uint8_t* b, size_t n) { output.insert(output.end(), b, b+n); }
 };
 extern HostSerial Serial;
 #endif

@@ -1,86 +1,51 @@
 #include <Arduino.h>
-#include "Global.h"           // globale variablen
-#include "serial_comm.h"      // Header
-#include "MSP.h"              // MSP process
-#include "4Way.h"             // 4way process
+#include "Global.h"
+#include "serial_comm.h"
+#include "MSP.h"
+#include "4Way.h"
 
-uint16_t serial_rx_counter = 0;
-uint16_t serial_tx_counter = 0;
-uint16_t serial_buffer_len = 0;
-
-bool serial_command = false;
-
-void process_serial(void) {
-  if (Serial.available()) {
-    delay(10);
-    serial_command = true;
-    while (Serial.available()) {
-      serial_rx[serial_rx_counter] = Serial.read();
-      //Serial.print(serial_rx[serial_rx_counter],HEX);                      // mit serieller Anzeige was gesendet wurde
-      //Serial.print(" ");
-
-      if ((serial_rx_counter == 4) && (serial_rx[0] == 0x2F)) {
-        // 4 Way Command: Size (0 = 256) + 7 Byte Overhead
-        if (serial_rx[4] == 0) {
-          serial_buffer_len = 256 + 7;
-        }
-        else {
-          serial_buffer_len = serial_rx[4] + 7;
-        }
-      }
-      if ((serial_rx_counter == 3) && (serial_rx[0] == 0x24)) {
-        // MSP Command: Size (0 = 0)+ 6 Byte Overhead
-        serial_buffer_len = serial_rx[3] + 6;
-      }
-
-      serial_rx_counter ++;
-      if (serial_rx_counter == serial_buffer_len) {
-        break;
-      }
-      // Never run past the buffer. A frame whose length byte we never saw (bad header, or
-      // a stale serial_buffer_len from a previous frame) would otherwise keep appending
-      // past serial_rx[] forever. Drop the frame and resync instead.
-      if (serial_rx_counter >= sizeof(serial_rx)) {
-        serial_rx_counter = 0;
-        serial_buffer_len = 0;
-        serial_command = false;
-        break;
+bool process_serial(bool (*admit)()) {
+  static uint16_t used = 0, expected = 0;
+  static uint32_t last = 0;
+  if (used && uint32_t(micros() - last) > 250000u) used = expected = 0;
+  // Bound work on the DShot core, including with a continuously noisy host.
+  for (unsigned budget = 64; budget && Serial.available(); --budget) {
+    const uint8_t b = Serial.read();
+    if (!used && b != (Enable4Way ? '/' : '$')) continue;
+    if (!Enable4Way && ((used == 1 && b != 'M') || (used == 2 && b != '<'))) {
+      used = expected = 0;
+      if (b != '$') continue;
+    }
+    last = micros();
+    serial_rx[used++] = b;
+    if (Enable4Way && used == 5) expected = 7 + (b ? b : 256);
+    if (!Enable4Way && used == 4) expected = 6 + b;
+    if (!expected || used < expected) continue;
+    const uint16_t length = used;
+    used = expected = 0;
+    uint16_t reply = 0;
+    if (Enable4Way) {
+      reply = Check_4Way(serial_rx);
+    } else {
+      uint8_t checksum = 0;
+      for (unsigned i=3; i<length; ++i) checksum ^= serial_rx[i];
+      if (checksum) return true;
+      const bool request = serial_rx[4] == MSP_SET_4WAY_IF;
+      const bool legacy = length == 6;
+      const bool fourWay = request && length == 8 && serial_rx[5] == 0xff;
+      if ((!legacy && !fourWay) || (request && admit && !admit())) {
+        serial_rx[2] = '!';
+        serial_rx[3] = 0;
+        serial_rx[5] = serial_rx[4];
+        reply = 6;
+      } else {
+        serial_rx[3] = 0;
+        serial_rx[5] = serial_rx[4];
+        reply = MSP_Check(serial_rx, 6);
       }
     }
+    if (reply) Serial.write(serial_rx, reply);
+    return true;
   }
-
-  if (serial_command) {
-    if ((serial_rx[0] == 0x2F) && (serial_rx_counter == serial_buffer_len)) {
-      // 4 Way Command
-      // 4 Way proceed
-      serial_tx_counter = Check_4Way(serial_rx);
-      for (uint16_t b = 0; b < serial_tx_counter; b++) {
-        Serial.write(serial_rx[b]);
-      }
-      serial_command = false;
-      serial_rx_counter = 0;
-      serial_tx_counter = 0;
-    }
-    else if (serial_rx_counter == serial_buffer_len && serial_rx_counter >= 6 &&
-             serial_rx[0] == 0x24 && serial_rx[1] == 0x4D && serial_rx[2] == 0x3C) {
-      // MSP Command
-      // MSP Proceed
-      serial_tx_counter = MSP_Check(serial_rx, serial_rx_counter);
-      //Serial.print("length ");
-      //Serial.println(i);
-      for (uint8_t b = 0; b < serial_tx_counter; b++) {
-        Serial.write(serial_rx[b]);
-      }
-      serial_command = false;
-      serial_rx_counter = 0;
-      serial_tx_counter = 0;
-    }
-    else if (serial_rx[0] != 0x2F && serial_rx[0] != 0x24) {
-      // Neither a 4-Way nor an MSP frame — resync rather than latching serial_command
-      // true forever with a stale length (which then just accumulates bytes).
-      serial_command = false;
-      serial_rx_counter = 0;
-      serial_buffer_len = 0;
-    }
-  }
+  return used != 0;
 }
