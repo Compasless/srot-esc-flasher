@@ -139,3 +139,18 @@ without the standalone sketch. The caller supplies an admission function to
 (empty or 0xff plus argument) may claim the signal pins. The controller must
 release DShot before returning true. InterfaceExit releases the session.
 The SROT controller reboots the Pico on exit. Reconnect USB after it returns.
+
+### Read-only backup on Kutum
+
+With the seven-output vehicle disarmed, propellers removed, the manager
+stopped and the kill switch attended, run `python3 tools/esc_backup.py` with
+pyserial installed. The Pico checks disarm before granting access. The tool
+requests MSP 245 on `/dev/srot_pico`, then allows only device identification,
+flash reads and interface exit. The Pico reboots on exit.
+
+Each run uses a new UTC directory under `~/mongla/esc-backup/`. Keep the JSON,
+full flash and complete emulated EEPROM page for every output. A partial
+file or nonzero exit means the backup is incomplete. Never use a partial
+image for recovery. `--motors 2 5` limits a retry to specific motor numbers.
+The inventory reports raw configuration codes. Validate both signature and
+layout against a released target before considering any update.
