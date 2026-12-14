@@ -1,4 +1,5 @@
 #include <Arduino.h>
+#include "TransferWatchdog.h"
 #include "Global.h"             // Global variables
 #include "ESC_Serial.h"         // ESC Serial Header
 #include "BitBangSerial.h"      // single-pin half-duplex bit-bang UART
@@ -44,7 +45,11 @@ void escResetPulse() {
   uint8_t pin = g_cur_pin;
   pinMode(pin, OUTPUT);
   digitalWrite(pin, LOW);
-  delay(300);
+  TransferWatchdog feed;
+  for (unsigned i = 0; i < 15; ++i) {
+    delay(20);
+    feed.poll();
+  }
   digitalWrite(pin, HIGH);
   delay(2);
   bbInit(pin);   // back to idle INPUT_PULLUP
@@ -57,9 +62,11 @@ static uint16_t sendFrame(uint8_t tx_buf[], uint16_t buf_size, bool appendCrc) {
     esc_crc = ByteCrc(tx_buf[i], esc_crc);
   }
 
+  TransferWatchdog feed;
   bbSetOutput(g_cur_pin);
   for (uint16_t i = 0; i < buf_size; i++) {
     bbWriteByte(g_cur_pin, tx_buf[i]);
+    feed.poll();
   }
   if (appendCrc) {
     bbWriteByte(g_cur_pin, (uint8_t)(esc_crc & 0xff));
@@ -85,9 +92,10 @@ static constexpr uint32_t REPLY_GAP_US = 2000;
 // held low can keep reporting framing errors, so there must be a time limit.
 static constexpr uint32_t DISCARD_LIMIT_US = 260u * 10u * BB_BIT_TIME_US + REPLY_GAP_US;
 
-static void discardEscReply() {
+static void discardEscReply(TransferWatchdog& feed) {
   const uint32_t started = micros();
   for (uint32_t elapsed = 0; elapsed < DISCARD_LIMIT_US; elapsed = micros() - started) {
+    feed.poll();
     const uint32_t remaining = DISCARD_LIMIT_US - elapsed;
     const uint32_t waitUs = remaining < REPLY_GAP_US ? remaining : REPLY_GAP_US;
     if (bbReadByte(g_cur_pin, waitUs) == BB_RX_TIMEOUT) return;
@@ -99,14 +107,16 @@ static void discardEscReply() {
 uint16_t GetESC(uint8_t rx_buf[], uint16_t wait_ms, uint16_t max_len) {
   uint16_t total = 0;
   uint32_t waitUs = uint32_t(wait_ms) * 1000u;
+  TransferWatchdog feed;
   while (total < max_len) {
     const int16_t byte = bbReadByte(g_cur_pin, waitUs);
     if (byte == BB_RX_TIMEOUT) break;
     if (byte == BB_RX_FRAMING_ERROR) {
-      discardEscReply();
+      discardEscReply(feed);
       return 0;
     }
     rx_buf[total++] = uint8_t(byte);
+    feed.poll();
     waitUs = REPLY_GAP_US;
   }
 #ifdef _DEBUG_

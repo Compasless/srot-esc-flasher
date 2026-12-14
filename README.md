@@ -138,7 +138,11 @@ without the standalone sketch. The caller supplies an admission function to
 `process_serial` for live controllers. Only a checksum-valid MSP command 245
 (empty or 0xff plus argument) may claim the signal pins. The controller must
 release DShot before returning true. InterfaceExit releases the session.
-The SROT controller reboots the Pico on exit. Reconnect USB after it returns.
+The SROT controller reboots the Pico on exit.
+During passthrough the RP2350 services its watchdog at elapsed 20 ms intervals
+during long waits and between bytes of bulk transfers. USB service replies
+are bounded to 250 ms if the host stops reading. A timed-out or incomplete
+reply is a failed transfer and must not be treated as an acknowledgement. Reconnect USB after it returns.
 
 ### Read-only backup on Kutum
 
