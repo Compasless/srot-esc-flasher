@@ -154,7 +154,7 @@ pyserial installed. The Pico checks disarm before granting access. The tool
 requests MSP 245 on `/dev/srot_pico`, then allows only device identification,
 flash reads and interface exit. The Pico reboots on exit.
 
-Each run uses a new UTC directory under `~/mongla/esc-backup/`. Keep the JSON,
+Each run uses a new UTC directory under `~/arati/esc-backup/`. Keep the JSON,
 full flash and complete emulated EEPROM page for every output. A partial
 file or nonzero exit means the backup is incomplete. Never use a partial
 image for recovery. `--motors 2 5` limits a retry to specific motor numbers.
