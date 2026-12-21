@@ -1,6 +1,6 @@
 # Handoff to the srot-esc-flasher agent — 2026-08-01
 
-**From:** the `duburi_ws` (Mongla) companion side.
+**From:** the `duburi_ws` (Arati) companion side.
 **Against:** `srot-esc-flasher` @ `93337d1` · board `e2b43fe` · **`SROT_FW_BEHAVIOUR_REV 2`**.
 
 **No code change is requested and none is expected.** This repo is a one-time bench tool and
