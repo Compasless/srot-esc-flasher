@@ -150,7 +150,7 @@ def main():
         parser.error('duplicate motor')
     import serial
     now = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H%M%SZ')
-    root = args.dest or Path.home()/'mongla'/'esc-backup'/now
+    root = args.dest or Path.home()/'arati'/'esc-backup'/now
     root.mkdir(parents=True, exist_ok=False)
     print('Backup', root, flush=True)
     with serial.Serial(args.port, 115200, timeout=2, write_timeout=2, exclusive=True) as port:
