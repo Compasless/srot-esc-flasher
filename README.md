@@ -121,6 +121,10 @@ g++ -std=c++17 -DSROT_MSP_SERIAL_TEST -Itests/four_way/shim -Isrc/esp32_4way tes
 
 ## Licence
 
+[GPL-3.0](LICENSE), because this is built on GPL code. Our additions are Copyright 2026 Rakibul Islam and Muhammad Fahim Faisal (Compasless).
+
+Use it, change it, sell it. If you pass it on, pass on the source under the same licence and keep the copyright notices. It comes with no warranty: what you do with it is your responsibility and not ours.
+
 `src/esp32_4way/` is vendored from
 [BrushlessPower/BlHeli-Passthrough](https://github.com/BrushlessPower/BlHeli-Passthrough) (ESP32
 folder) — see [`src/esp32_4way/LICENSE`](src/esp32_4way/LICENSE). The 4-ESC routing, the bit-bang
