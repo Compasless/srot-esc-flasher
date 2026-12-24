@@ -1,7 +1,7 @@
 # Handoff to the srot-esc-flasher agent — 2026-08-01
 
 **From:** the `duburi_ws` (Arati) companion side.
-**Against:** `srot-esc-flasher` @ `93337d1` · board `e2b43fe` · **`SROT_FW_BEHAVIOUR_REV 2`**.
+**Against:** `srot-esc-flasher` @ `a5df467` · board `e2b43fe` · **`SROT_FW_BEHAVIOUR_REV 2`**.
 
 **No code change is requested and none is expected.** This repo is a one-time bench tool and
 its job is done well. One thing changed downstream that makes your output *observable* for the
