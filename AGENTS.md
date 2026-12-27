@@ -119,13 +119,13 @@ keeps producing.
 | `srot-ground-station` | the LoRa bridge **and Bondor** |
 | `srot-esc-flasher` | the 4-way ESC tool |
 
-**We NEVER commit to `duburi_ws`.** Not to `main`, not to `srot`, not "just a doc fix".
+**We NEVER commit to `arati_ws`.** Not to `main`, not to `srot`, not "just a doc fix".
 Every change we need on the companion side goes in as a **pull request** against their
 branch, and they decide. That includes the mirrored constants in `fc/srot_protocol.py`
 even though we are the source of truth for the values — being the authority on a number
 is not the same as having write access to their tree.
 
-**And the reverse.** If `duburi_ws` needs something changed in the firmware, in Bondor or
+**And the reverse.** If `arati_ws` needs something changed in the firmware, in Bondor or
 in the ESC flasher, they open a **pull request here**. They should not push directly, and
 we should not ask them to.
 
